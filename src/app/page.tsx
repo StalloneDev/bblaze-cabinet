@@ -21,10 +21,14 @@ import {
   Eye,
   Lock,
   Target,
-  MessageSquareText
+  MessageSquareText,
+  MapPin,
+  Phone,
+  Mail
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getImageUrl } from "@/lib/image-utils";
+import { resolveContactInfo, toWhatsAppHref } from "@/lib/contact";
 import Link from "next/link";
 
 // Associer les chaînes d'icônes aux composants Lucide correspondants
@@ -58,10 +62,12 @@ export default async function IndexPage() {
     // BD inaccessible — on affiche la page avec les valeurs par défaut
   }
 
+  const resolvedContact = resolveContactInfo(contact);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <WhatsAppButton variant="floating" number={contact?.whatsappNumber} message={contact?.whatsappMsg} />
+      <WhatsAppButton variant="floating" number={resolvedContact.whatsappNumber} message={resolvedContact.whatsappMsg} />
 
       {/* Hero Section */}
       <section className="relative pt-28 pb-16 md:pt-32 md:pb-20 overflow-hidden flex items-center justify-center min-h-[65vh]">
@@ -87,7 +93,7 @@ export default async function IndexPage() {
           </p>
           <div className="mt-8 flex justify-center animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-300">
              <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 shadow-medium hover:shadow-strong text-base md:text-lg px-8 py-5 rounded-full hover:scale-105 transition-smooth group">
-               <a href={`https://wa.me/${contact?.whatsappNumber?.replace(/[\s+]+/g, '') || "22900000000"}?text=${encodeURIComponent("Bonjour, je souhaite parler à un conseil.")}`} target="_blank" rel="noopener noreferrer">
+               <a href={toWhatsAppHref(resolvedContact.whatsappNumber, "Bonjour, je souhaite parler à un conseil.")} target="_blank" rel="noopener noreferrer">
                  Parler à un conseil
                  <MessageSquareText className="ml-2 w-5 h-5" />
                </a>
@@ -317,6 +323,29 @@ export default async function IndexPage() {
                   Contacter BBLAZE
                 </Link>
               </Button>
+            </div>
+            <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs md:text-sm text-white/85">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-accent" />
+                {resolvedContact.address}
+              </span>
+              <a
+                href={`mailto:${resolvedContact.email1}`}
+                className="inline-flex items-center gap-1.5 hover:text-accent transition-smooth"
+              >
+                <Mail className="w-4 h-4 text-accent" />
+                {resolvedContact.email1}
+              </a>
+              {resolvedContact.phones.map((phone) => (
+                <a
+                  key={phone.telHref}
+                  href={phone.telHref}
+                  className="inline-flex items-center gap-1.5 hover:text-accent transition-smooth"
+                >
+                  <Phone className="w-4 h-4 text-accent" />
+                  <span>{phone.country} : {phone.display}</span>
+                </a>
+              ))}
             </div>
           </div>
         </div>

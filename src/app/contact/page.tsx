@@ -3,27 +3,9 @@ import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, Phone, MapPin, Clock } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-
-function formatPhoneWithCountry(phoneStr: string) {
-  if (!phoneStr) return "";
-  const trimmed = phoneStr.trim();
-
-  if (trimmed.toUpperCase().includes("TOGO") || trimmed.toUpperCase().includes("BENIN")) {
-    return trimmed;
-  }
-
-  if (trimmed.includes("228") || trimmed.includes("97070472") || trimmed.startsWith("+228")) {
-    return `(TOGO) ${trimmed}`;
-  }
-
-  if (trimmed.includes("229") || trimmed.includes("0190362323") || trimmed.startsWith("+229")) {
-    return `(BENIN) ${trimmed}`;
-  }
-
-  return trimmed;
-}
+import { resolveContactInfo } from "@/lib/contact";
 
 export default async function ContactPage() {
   let contact: Awaited<ReturnType<typeof prisma.contactInfo.findFirst>> = null;
@@ -33,18 +15,12 @@ export default async function ContactPage() {
     // BD inaccessible — on utilise les fallbacks
   }
 
-  const email1 = contact?.email || "contactbblaze@gmail.com";
-  const email2 = contact?.email2 || "contact@cabinetbblaze.com";
-  const phone1 = contact?.phone || "+228 97 07 04 72";
-  const phone2 = contact?.phone2 || "+229 01 90 36 23 23";
-  const address = contact?.address || "LOMÉ - COTONOU";
-  const whatsappNumber = contact?.whatsappNumber || "+22897070472";
-  const whatsappMsg = contact?.whatsappMsg || "Bonjour, je souhaite prendre contact avec le cabinet BBLAZE.";
+  const resolved = resolveContactInfo(contact);
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <WhatsAppButton variant="floating" number={whatsappNumber} message={whatsappMsg} />
+      <WhatsAppButton variant="floating" number={resolved.whatsappNumber} message={resolved.whatsappMsg} />
 
       <main className="pt-32 pb-20">
         <div className="container mx-auto px-4">
@@ -72,8 +48,8 @@ export default async function ContactPage() {
                       <MapPin className="w-6 h-6 text-accent" />
                     </div>
                     <div>
-                      <h3 className="font-semibold mb-1">Adresse</h3>
-                      <p className="text-muted-foreground whitespace-pre-line">{address}</p>
+                      <h3 className="font-semibold mb-1">Adresses</h3>
+                      <p className="text-muted-foreground whitespace-pre-line">{resolved.address}</p>
                     </div>
                   </div>
 
@@ -81,25 +57,35 @@ export default async function ContactPage() {
                     <div className="p-3 rounded-lg bg-accent/10">
                       <Phone className="w-6 h-6 text-accent" />
                     </div>
-                    <div>
-                      <h3 className="font-semibold mb-1">Téléphone</h3>
-                      <div className="space-y-1">
-                        {phone1 && (
-                          <a
-                            href={`tel:${phone1.replace(/\D/g, "")}`}
-                            className="block text-muted-foreground hover:text-accent transition-smooth"
-                          >
-                            {formatPhoneWithCountry(phone1)}
-                          </a>
-                        )}
-                        {phone2 && (
-                          <a
-                            href={`tel:${phone2.replace(/\D/g, "")}`}
-                            className="block text-muted-foreground hover:text-accent transition-smooth"
-                          >
-                            {formatPhoneWithCountry(phone2)}
-                          </a>
-                        )}
+                    <div className="flex-1">
+                      <h3 className="font-semibold mb-2">Téléphone</h3>
+                      <div className="space-y-2.5">
+                        {resolved.phones.map((phone) => (
+                          <div key={phone.telHref} className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-accent/15 text-accent">
+                                {phone.country}{phone.city ? ` (${phone.city})` : ""}
+                              </span>
+                              <a
+                                href={phone.telHref}
+                                className="text-muted-foreground hover:text-accent transition-smooth font-medium"
+                                title={`Appeler le cabinet (${phone.country})`}
+                              >
+                                {phone.display}
+                              </a>
+                            </div>
+                            <a
+                              href={phone.whatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
+                              title={`Contacter sur WhatsApp (${phone.country})`}
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              WhatsApp
+                            </a>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -111,22 +97,15 @@ export default async function ContactPage() {
                     <div>
                       <h3 className="font-semibold mb-1">Email</h3>
                       <div className="space-y-1">
-                        {email1 && (
+                        {resolved.emails.map((email) => (
                           <a
-                            href={`mailto:${email1}`}
+                            key={email}
+                            href={`mailto:${email}`}
                             className="block text-muted-foreground hover:text-accent transition-smooth"
                           >
-                            {email1}
+                            {email}
                           </a>
-                        )}
-                        {email2 && (
-                          <a
-                            href={`mailto:${email2}`}
-                            className="block text-muted-foreground hover:text-accent transition-smooth"
-                          >
-                            {email2}
-                          </a>
-                        )}
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -154,8 +133,8 @@ export default async function ContactPage() {
                     Pour une réponse rapide, contactez-nous directement sur WhatsApp
                   </p>
                   <WhatsAppButton 
-                    number={whatsappNumber}
-                    message={whatsappMsg}
+                    number={resolved.whatsappNumber}
+                    message={resolved.whatsappMsg}
                     className="w-full"
                   />
                 </CardContent>

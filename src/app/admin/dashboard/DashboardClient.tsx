@@ -63,6 +63,7 @@ import {
   toggleMessageReadAction,
   updateAboutAction,
 } from "@/app/actions";
+import { resolveContactInfo, DEFAULT_CONTACT } from "@/lib/contact";
 
 interface DashboardClientProps {
   initialContact: any;
@@ -138,7 +139,9 @@ export default function DashboardClient({
   const cleanPhoneForWhatsApp = (phone?: string | null) => {
     if (!phone) return "";
     let cleaned = phone.replace(/\D/g, "");
-    if (cleaned.startsWith("0") && cleaned.length === 10) {
+    if (cleaned.startsWith("01") && cleaned.length === 10) {
+      cleaned = "229" + cleaned;
+    } else if (cleaned.startsWith("0") && cleaned.length === 10) {
       cleaned = "33" + cleaned.substring(1);
     }
     return cleaned;
@@ -178,14 +181,15 @@ export default function DashboardClient({
   };
 
   // --- ÉTAT ET TRANSMISSION : COORDONNÉES ---
+  const resolvedInitialContact = resolveContactInfo(initialContact);
   const [contactData, setContactData] = useState({
-    email: initialContact?.email || "contactbblaze@gmail.com",
-    email2: initialContact?.email2 || "contact@cabinetbblaze.com",
-    phone: initialContact?.phone || "+228 97 07 04 72",
-    phone2: initialContact?.phone2 || "+229 01 90 36 23 23",
-    address: initialContact?.address || "LOMÉ - COTONOU",
-    whatsappNumber: initialContact?.whatsappNumber || "+22897070472",
-    whatsappMsg: initialContact?.whatsappMsg || "Bonjour, je souhaite obtenir des informations sur vos services.",
+    email: resolvedInitialContact.email1,
+    email2: resolvedInitialContact.email2 || "",
+    phone: resolvedInitialContact.beninPhone.display,
+    phone2: resolvedInitialContact.togoPhone.display,
+    address: resolvedInitialContact.address,
+    whatsappNumber: resolvedInitialContact.whatsappNumber,
+    whatsappMsg: resolvedInitialContact.whatsappMsg,
   });
 
   const handleUpdateContact = async (e: React.FormEvent) => {
@@ -1095,13 +1099,13 @@ export default function DashboardClient({
                       type="email"
                       value={contactData.email2}
                       onChange={(e) => setContactData({ ...contactData, email2: e.target.value })}
-                      placeholder="Ex: contact2@cabinet.fr"
+                      placeholder={`Ex: ${DEFAULT_CONTACT.email}`}
                       className="transition-smooth focus:border-accent"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="c-phone">Téléphone principal</Label>
+                    <Label htmlFor="c-phone">Téléphone Bénin</Label>
                     <Input
                       id="c-phone"
                       value={contactData.phone}
@@ -1112,12 +1116,12 @@ export default function DashboardClient({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="c-phone2">Téléphone secondaire <span className="text-muted-foreground text-xs">(optionnel)</span></Label>
+                    <Label htmlFor="c-phone2">Téléphone Togo <span className="text-muted-foreground text-xs">(optionnel)</span></Label>
                     <Input
                       id="c-phone2"
                       value={contactData.phone2}
                       onChange={(e) => setContactData({ ...contactData, phone2: e.target.value })}
-                      placeholder="Ex: +33 6 00 00 00 01"
+                      placeholder={`Ex: ${DEFAULT_CONTACT.phoneTogo}`}
                       className="transition-smooth focus:border-accent"
                     />
                   </div>
@@ -1136,7 +1140,7 @@ export default function DashboardClient({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t">
                   <div className="space-y-2">
-                    <Label htmlFor="c-wa-num">Numéro WhatsApp (Format international sans '+', ex: 33123456789)</Label>
+                    <Label htmlFor="c-wa-num">Numéro WhatsApp (Format international sans '+', ex: 2290190362323)</Label>
                     <Input
                       id="c-wa-num"
                       value={contactData.whatsappNumber}

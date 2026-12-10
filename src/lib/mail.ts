@@ -11,7 +11,7 @@ export async function sendContactNotificationEmail(data: {
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM || user || "noreply@bblaze.fr";
+  const from = process.env.SMTP_FROM || user || "noreply@cabinetbblaze.com";
   const to = process.env.NOTIFICATION_EMAIL_TO;
 
   if (!host || !user || !pass || !to) {

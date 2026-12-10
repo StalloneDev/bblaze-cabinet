@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 
 import { getImageUrl } from "@/lib/image-utils";
+import { resolveContactInfo } from "@/lib/contact";
 
 const iconMap: Record<string, React.ComponentType<any>> = {
   Briefcase: Briefcase,
@@ -38,9 +39,15 @@ export default async function ServiceDetailsPage({
   }
 
   // Charger le contact pour les boutons WhatsApp/email
-  const contact = await prisma.contactInfo.findFirst({
-    where: { id: "singleton" },
-  });
+  let contact: Awaited<ReturnType<typeof prisma.contactInfo.findFirst>> = null;
+  try {
+    contact = await prisma.contactInfo.findFirst({
+      where: { id: "singleton" },
+    });
+  } catch {
+    // BD inaccessible — on utilise les fallbacks
+  }
+  const resolvedContact = resolveContactInfo(contact);
 
   // Analyser le contenu au format JSON
   let contentData: { expertise: string[]; bulletPoints: string[] } = {
@@ -65,7 +72,7 @@ export default async function ServiceDetailsPage({
       <Header />
       <WhatsAppButton 
         variant="floating" 
-        number={contact?.whatsappNumber}
+        number={resolvedContact.whatsappNumber}
         message={`Bonjour, je souhaite obtenir des informations sur votre service : ${service.title}.`}
       />
 
@@ -159,7 +166,7 @@ export default async function ServiceDetailsPage({
                   {/* Actions directes rapides */}
                   <div className="flex flex-col gap-3">
                     <WhatsAppButton 
-                      number={contact?.whatsappNumber}
+                      number={resolvedContact.whatsappNumber}
                       message={`Bonjour, je souhaite démarrer une consultation concernant votre prestation : ${service.title}.`}
                     />
                     <Button
@@ -167,7 +174,7 @@ export default async function ServiceDetailsPage({
                       variant="outline"
                       className="border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground w-full py-5 text-xs font-semibold"
                     >
-                      <a href={`mailto:${contact?.email || "contact@bblaze.fr"}?subject=Demande de service - ${encodeURIComponent(service.title)}`}>
+                      <a href={`mailto:${resolvedContact.email1}?subject=Demande de service - ${encodeURIComponent(service.title)}`}>
                         Envoyer un E-mail
                       </a>
                     </Button>

@@ -13,6 +13,7 @@ import { Metadata, ResolvingMetadata } from "next";
 
 
 import { getImageUrl } from "@/lib/image-utils";
+import { resolveContactInfo } from "@/lib/contact";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -101,9 +102,15 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   const finalRelatedPosts = [...relatedPosts, ...fallbackPosts].slice(0, 2);
 
-  const contact = await prisma.contactInfo.findFirst({
-    where: { id: "singleton" },
-  });
+  let contact: Awaited<ReturnType<typeof prisma.contactInfo.findFirst>> = null;
+  try {
+    contact = await prisma.contactInfo.findFirst({
+      where: { id: "singleton" },
+    });
+  } catch {
+    // BD inaccessible
+  }
+  const resolvedContact = resolveContactInfo(contact);
 
   // URL canonique pour le partage
   const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://cabinetbblaze.com";
@@ -113,7 +120,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <WhatsAppButton variant="floating" number={contact?.whatsappNumber} message={contact?.whatsappMsg} />
+      <WhatsAppButton variant="floating" number={resolvedContact.whatsappNumber} message={resolvedContact.whatsappMsg} />
 
       <main className="flex-grow pt-32 pb-20">
         <div className="container mx-auto px-4 max-w-4xl">

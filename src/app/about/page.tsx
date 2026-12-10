@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import WhatsAppButton from "@/components/WhatsAppButton";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
+import { resolveContactInfo } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "À Propos - Cabinet BBLAZE",
@@ -28,6 +30,7 @@ export default async function AboutPage() {
   const title = about?.title || "Notre Histoire et Notre Vision";
   const content = about?.content || "Nous sommes un cabinet dédié à l'excellence. \n\nNotre mission est de vous accompagner dans tous vos défis juridiques avec professionnalisme et rigueur.";
   const imageUrl = getImageUrl("about", "singleton", about?.imageUrl);
+  const resolvedContact = resolveContactInfo(contact);
 
 
   // Formatter le texte pour gérer les retours à la ligne
@@ -44,6 +47,7 @@ export default async function AboutPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
+      <WhatsAppButton variant="floating" number={resolvedContact.whatsappNumber} message={resolvedContact.whatsappMsg} />
 
       <main className="flex-grow pt-24 md:pt-32 pb-20">
         {/* Cover Image Section */}
@@ -84,17 +88,38 @@ export default async function AboutPage() {
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Link>
               </Button>
-              {contact?.whatsappNumber && (
-                <Button asChild variant="outline" size="lg" className="w-full sm:w-auto border-emerald-500 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700">
-                  <a
-                    href={`https://wa.me/${contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(contact.whatsappMsg || "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Discuter sur WhatsApp
-                  </a>
-                </Button>
-              )}
+              <Button asChild variant="outline" size="lg" className="w-full sm:w-auto border-emerald-500 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700">
+                <a
+                  href={resolvedContact.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Discuter sur WhatsApp
+                </a>
+              </Button>
+            </div>
+            <div className="mt-8 pt-6 border-t border-border/70 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs md:text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-accent" />
+                {resolvedContact.address}
+              </span>
+              <a
+                href={`mailto:${resolvedContact.email1}`}
+                className="inline-flex items-center gap-1.5 hover:text-accent transition-smooth"
+              >
+                <Mail className="w-4 h-4 text-accent" />
+                {resolvedContact.email1}
+              </a>
+              {resolvedContact.phones.map((phone) => (
+                <a
+                  key={phone.telHref}
+                  href={phone.telHref}
+                  className="inline-flex items-center gap-1.5 hover:text-accent transition-smooth"
+                >
+                  <Phone className="w-4 h-4 text-accent" />
+                  <span>{phone.country} : {phone.display}</span>
+                </a>
+              ))}
             </div>
           </div>
         </section>

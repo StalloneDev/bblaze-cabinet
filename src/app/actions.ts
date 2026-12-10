@@ -69,12 +69,24 @@ export async function updateContactAction(data: {
   if (!isAuth) return { success: false, error: "Non autorisé" };
 
   try {
+    const cleanData = {
+      email: data.email.trim(),
+      email2: data.email2?.trim() ? data.email2.trim() : null,
+      phone: data.phone.trim(),
+      phone2: data.phone2?.trim() ? data.phone2.trim() : null,
+      address: data.address.trim(),
+      whatsappNumber: data.whatsappNumber.trim(),
+      whatsappMsg: data.whatsappMsg.trim(),
+    };
     await prisma.contactInfo.upsert({
       where: { id: "singleton" },
-      update: data,
-      create: { id: "singleton", ...data },
+      update: cleanData,
+      create: { id: "singleton", ...cleanData },
     });
     revalidatePath("/", "layout");
+    revalidatePath("/");
+    revalidatePath("/about");
+    revalidatePath("/contact");
     return { success: true };
   } catch (error) {
     console.error(error);

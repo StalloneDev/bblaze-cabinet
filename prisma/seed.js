@@ -10,10 +10,11 @@ async function main() {
     update: {},
     create: {
       id: 'singleton',
-      email: 'contact@cabinetjuridique.fr',
-      phone: '+33 1 23 45 67 89',
-      address: '123 Avenue de la Justice, 75001 Paris',
-      whatsappNumber: '+33123456789',
+      email: 'contact@cabinetbblaze.com',
+      phone: '+229 01 90 36 23 23',
+      phone2: '+228 97 07 04 72',
+      address: 'Lomé (Togo) — Cotonou (Bénin)',
+      whatsappNumber: '+2290190362323',
       whatsappMsg: 'Bonjour, je souhaite obtenir des informations sur vos services.',
     },
   });

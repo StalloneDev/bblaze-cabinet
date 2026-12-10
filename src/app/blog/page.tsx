@@ -11,6 +11,7 @@ import BlogClient from "./BlogClient";
 
 
 import { getImageUrl } from "@/lib/image-utils";
+import { resolveContactInfo } from "@/lib/contact";
 
 export default async function BlogPage() {
   let rawPosts: Awaited<ReturnType<typeof prisma.post.findMany>> = [];
@@ -30,11 +31,12 @@ export default async function BlogPage() {
   }));
 
   const isAdmin = await checkAdminAuth();
+  const resolvedContact = resolveContactInfo(contact);
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <WhatsAppButton variant="floating" number={contact?.whatsappNumber} message={contact?.whatsappMsg} />
+      <WhatsAppButton variant="floating" number={resolvedContact.whatsappNumber} message={resolvedContact.whatsappMsg} />
 
       <main className="pt-32 pb-20">
         <div className="container mx-auto px-4">

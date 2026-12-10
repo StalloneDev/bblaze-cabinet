@@ -1,46 +1,39 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Phone, MapPin, ShieldAlert } from "lucide-react";
+import { Mail, Phone, MapPin, ShieldAlert, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { resolveContactInfo } from "@/lib/contact";
 
 // Server Component — récupère ses propres données de contact
 const Footer = async () => {
   // Fetch silencieux : si la BD est inaccessible, on utilise les fallbacks
-  let contact: { email: string; email2: string | null; phone: string; phone2: string | null; address: string } | null = null;
+  let contact: {
+    email: string;
+    email2: string | null;
+    phone: string;
+    phone2: string | null;
+    address: string;
+    whatsappNumber: string;
+    whatsappMsg: string;
+  } | null = null;
   try {
     contact = await prisma.contactInfo.findFirst({
       where: { id: "singleton" },
-      select: { email: true, email2: true, phone: true, phone2: true, address: true },
+      select: {
+        email: true,
+        email2: true,
+        phone: true,
+        phone2: true,
+        address: true,
+        whatsappNumber: true,
+        whatsappMsg: true,
+      },
     });
   } catch {
     // Base de données inaccessible → on garde les fallbacks ci-dessous
   }
 
-  function formatPhoneWithCountry(phoneStr: string) {
-    if (!phoneStr) return "";
-    const trimmed = phoneStr.trim();
-    if (trimmed.toUpperCase().includes("TOGO") || trimmed.toUpperCase().includes("BENIN")) {
-      return trimmed;
-    }
-    if (trimmed.includes("228") || trimmed.includes("97070472") || trimmed.startsWith("+228")) {
-      return `(TOGO) ${trimmed}`;
-    }
-    if (trimmed.includes("229") || trimmed.includes("0190362323") || trimmed.startsWith("+229")) {
-      return `(BENIN) ${trimmed}`;
-    }
-    return trimmed;
-  }
-
-  const rawPhone1 = contact?.phone || "+228 97 07 04 72";
-  const rawPhone2 = contact?.phone2 || "+229 01 90 36 23 23";
-
-  const displayContact = {
-    address: contact?.address || "LOMÉ - COTONOU",
-    phone: formatPhoneWithCountry(rawPhone1),
-    phone2: formatPhoneWithCountry(rawPhone2),
-    email: contact?.email || "contactbblaze@gmail.com",
-    email2: contact?.email2 || "contact@cabinetbblaze.com",
-  };
+  const resolved = resolveContactInfo(contact);
 
   const services = [
     { label: "Ingénierie Juridique", path: "/services/ingenierie-juridique" },
@@ -50,11 +43,6 @@ const Footer = async () => {
     { label: "Médiation", path: "/services/mediation" },
     { label: "Formations", path: "/services/formations" },
   ];
-
-  const getWhatsappUrl = (phoneStr: string) => {
-    const digits = phoneStr.replace(/\D/g, "");
-    return `https://wa.me/${digits}`;
-  };
 
   return (
     <footer className="bg-primary text-white dark:bg-primary/10">
@@ -130,62 +118,54 @@ const Footer = async () => {
           <div>
             <h4 className="text-lg font-semibold mb-4 font-serif">Contact</h4>
             <ul className="space-y-3">
-              {displayContact.address && (
+              {resolved.address && (
                 <li className="flex items-start gap-2 text-sm text-white/80">
-                  <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span>{displayContact.address}</span>
+                  <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent" />
+                  <span>{resolved.address}</span>
                 </li>
               )}
-              {displayContact.phone && (
-                <li className="flex items-center gap-2 text-sm text-white/80">
-                  <Phone className="w-4 h-4 flex-shrink-0" />
-                  <div className="flex flex-col gap-0.5">
-                    <a
-                      href={getWhatsappUrl(displayContact.phone)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-accent transition-smooth flex items-center gap-1"
-                      title="Ouvrir sur WhatsApp"
-                    >
-                      {displayContact.phone}
-                    </a>
-                    {displayContact.phone2 && (
+              <li className="flex items-start gap-2 text-sm text-white/80">
+                <Phone className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent" />
+                <div className="flex flex-col gap-1.5">
+                  {resolved.phones.map((phone) => (
+                    <div key={phone.telHref} className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-white">{phone.country} :</span>
                       <a
-                        href={getWhatsappUrl(displayContact.phone2)}
+                        href={phone.telHref}
+                        className="hover:text-accent transition-smooth"
+                        title={`Appeler le cabinet (${phone.country})`}
+                      >
+                        {phone.display}
+                      </a>
+                      <a
+                        href={phone.whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:text-accent transition-smooth flex items-center gap-1"
-                        title="Ouvrir sur WhatsApp"
+                        className="inline-flex items-center text-emerald-400 hover:text-emerald-300 transition-smooth"
+                        title={`WhatsApp ${phone.country}`}
+                        aria-label={`Contacter sur WhatsApp (${phone.country})`}
                       >
-                        {displayContact.phone2}
+                        <MessageCircle className="w-3.5 h-3.5" />
                       </a>
-                    )}
-                  </div>
-                </li>
-              )}
-              {displayContact.email && (
-                <li className="flex items-center gap-2 text-sm text-white/80">
-                  <Mail className="w-4 h-4 flex-shrink-0" />
-                  <div className="flex flex-col gap-0.5">
-                    <Link
-                      href="/contact"
-                      className="hover:text-accent transition-smooth"
-                      title="Aller à la page contact"
+                    </div>
+                  ))}
+                </div>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-white/80">
+                <Mail className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent" />
+                <div className="flex flex-col gap-1">
+                  {resolved.emails.map((email) => (
+                    <a
+                      key={email}
+                      href={`mailto:${email}`}
+                      className="hover:text-accent transition-smooth break-all"
+                      title={`Envoyer un e-mail à ${email}`}
                     >
-                      {displayContact.email}
-                    </Link>
-                    {displayContact.email2 && (
-                      <Link
-                        href="/contact"
-                        className="hover:text-accent transition-smooth"
-                        title="Aller à la page contact"
-                      >
-                        {displayContact.email2}
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              )}
+                      {email}
+                    </a>
+                  ))}
+                </div>
+              </li>
             </ul>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_CONTACT, toWhatsAppHref } from "@/lib/contact";
 
 interface WhatsAppButtonProps {
   message?: string;
@@ -14,11 +15,7 @@ const WhatsAppButton = ({
   variant = "default",
   className = ""
 }: WhatsAppButtonProps) => {
-  // Use the provided number or default to the original hardcoded France number
-  const finalNumber = number ? number.replace(/[\s+]+/g, '') : "33123456789";
-  
-  const encodedMessage = encodeURIComponent(message);
-  const whatsappUrl = `https://wa.me/${finalNumber}?text=${encodedMessage}`;
+  const whatsappUrl = toWhatsAppHref(number || DEFAULT_CONTACT.whatsappNumber, message);
 
   if (variant === "floating") {
     return (
